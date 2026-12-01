@@ -39,6 +39,7 @@ Copy-Item -Recurse -Force prototype-to-frontend .agents\skills\
 ```
 prototype-to-frontend/
 ├── SKILL.md                          主流程：三规则、两阶段、偏差对照表
+├── MAINTAINING.md                    维护指南（给改这个 skill 的 agent 看）
 ├── references/
 │   ├── framework-agnostic.md         通用规则（含样式/行为的区别）
 │   ├── react.md                      React / Next 专属禁令
