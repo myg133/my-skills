@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>User Card 原型</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-white p-10">
+  <div id="user-card" class="w-[347px] rounded-lg border border-[#e5e5e5] bg-white p-[13px] shadow-sm transition-all duration-200 hover:shadow-md">
+    <div class="flex items-center gap-[13px]">
+      <img class="h-[52px] w-[52px] rounded-full object-cover" src="https://i.pravatar.cc/80?img=1" alt="">
+      <div class="flex flex-col gap-[3px]">
+        <span class="text-[15px] font-semibold text-[#1a1a1a]">Alex Chen</span>
+        <span class="text-[13px] text-[#8a8a8a]">alex@example.com</span>
+      </div>
+    </div>
+    <div class="mt-[13px] flex items-center justify-between">
+      <span class="rounded-[4px] bg-[#f0f5ff] px-[8px] py-[3px] text-[11px] font-medium text-[#2563eb]">Pro</span>
+      <button class="rounded-[4px] bg-[#111] px-[13px] py-[7px] text-[13px] text-white transition-colors duration-150 hover:bg-[#333]">Message</button>
+    </div>
+  </div>
+</body>
+</html>
