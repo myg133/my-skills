@@ -1,0 +1,38 @@
+# Strategic merge patch: add a cloudflared sidecar to an existing Deployment.
+# The sidecar shares the Pod network namespace, so Cloudflare Service URL is:
+#   http://127.0.0.1:${PORT}
+#
+# Render with scripts/render.sh, then:
+#   kubectl -n "$NAMESPACE" patch deployment "$DEPLOYMENT" \
+#     --type=strategic --patch-file <rendered-file>
+spec:
+  template:
+    metadata:
+      labels:
+        public-cf/cloudflared: "true"
+    spec:
+      containers:
+        - name: cloudflared
+          image: ${IMAGE}
+          args: ["tunnel", "--no-autoupdate", "run"]
+          env:
+            - name: TUNNEL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: ${TOKEN_SECRET}
+                  key: ${TOKEN_KEY}
+          resources:
+            requests: {cpu: 20m, memory: 48Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          # If the image runs as a fixed non-root UID, add runAsUser/runAsGroup.
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - name: cloudflared-tmp
+              mountPath: /tmp
+      volumes:
+        - name: cloudflared-tmp
+          emptyDir: {}

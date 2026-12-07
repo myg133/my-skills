@@ -1,0 +1,12 @@
+# Use with REPLICAS >= 2. A single-replica PDB with minAvailable: 1 can block
+# voluntary evictions and node drains.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ${NAME}
+  namespace: ${NAMESPACE}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ${NAME}

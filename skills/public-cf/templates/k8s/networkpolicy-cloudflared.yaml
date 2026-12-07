@@ -1,0 +1,23 @@
+# Egress policy for a standalone cloudflared Deployment.
+# This policy only adds allowances; it does not create a default-deny policy.
+# Verify your CNI actually enforces NetworkPolicy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ${NAME}-egress
+  namespace: ${NAMESPACE}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ${NAME}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - ports:
+        - {protocol: UDP, port: 7844}
+        - {protocol: TCP, port: 7844}
+        - {protocol: TCP, port: 443}

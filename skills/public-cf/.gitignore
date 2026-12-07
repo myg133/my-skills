@@ -1,0 +1,5 @@
+# Local-only / rendered artifacts
+values.env
+*.local
+*.token
+rendered/

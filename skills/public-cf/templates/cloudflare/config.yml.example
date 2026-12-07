@@ -1,0 +1,12 @@
+# Example for a locally-managed Tunnel (cert.pem + credentials file).
+# Token-managed Tunnels do NOT use this file; their ingress is configured in
+# the Cloudflare dashboard/API.
+#
+# Render with scripts/render.sh if you use this mode.
+tunnel: ${TUNNEL_ID}
+credentials-file: /etc/cloudflared/credentials.json
+no-autoupdate: true
+ingress:
+  - hostname: ${PUBLIC_HOST}
+    service: ${SERVICE_URL}
+  - service: http_status:404

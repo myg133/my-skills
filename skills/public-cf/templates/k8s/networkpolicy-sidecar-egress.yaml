@@ -1,0 +1,24 @@
+# Egress policy for sidecar mode.
+# The sidecar shares the Pod with the application, so this policy applies to the
+# whole Pod. It only adds allowances; existing policies are additive.
+# Verify your CNI actually enforces NetworkPolicy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ${NAME}-sidecar-egress
+  namespace: ${NAMESPACE}
+spec:
+  podSelector:
+    matchLabels:
+      public-cf/cloudflared: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - ports:
+        - {protocol: UDP, port: 7844}
+        - {protocol: TCP, port: 7844}
+        - {protocol: TCP, port: 443}
