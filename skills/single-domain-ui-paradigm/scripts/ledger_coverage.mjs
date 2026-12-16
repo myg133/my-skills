@@ -74,6 +74,7 @@ export function parseMarkdownLedger(text, file = '') {
       domain: pick(r, ['归属', '域', '空间']),
       landing: pick(r, ['落点', '位置', '页面', '入口']),
       constraint: pick(r, ['约束', '注意', '要点', '备注']),
+      source: pick(r, ['出处', '来源', '证据', '文件', '路径', 'source']),
     })),
   };
 }
@@ -130,6 +131,7 @@ export function checkCoverage(ledger, manifest) {
     if (!item.name) problems.push({ id, name, landing, issue: '底账条目缺「能力」' });
     if (!item.domain) problems.push({ id, name, landing, issue: '底账条目缺「归属域」' });
     if (!item.constraint) problems.push({ id, name, landing, issue: '底账条目缺「约束」（最容易错的地方没写下来）' });
+    if (!item.source) problems.push({ id, name, landing, issue: '底账条目缺「出处」（写不出出处说明这条是猜的）' });
     if (!landing) { problems.push({ id, name, landing, issue: '底账条目缺「落点」' }); continue; }
 
     const { kind, key } = parseLanding(landing);
@@ -174,7 +176,7 @@ export function formatReport(r) {
     lines.push(`  #${p.id} ${p.name}  →  ${p.landing || '(无落点)'}  —  ${p.issue}`);
   }
   lines.push('');
-  lines.push('  每一处都是「被删掉或没做完的能力」。补齐后再跑一次。');
+  lines.push('  每一处都是「被删掉或没做完的能力」，或「一条没有出处的猜测」。补齐后再跑一次。');
   return lines.join('\n');
 }
 
