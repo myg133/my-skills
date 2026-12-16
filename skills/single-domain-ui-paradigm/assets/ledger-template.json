@@ -1,0 +1,12 @@
+{
+  "_说明": "功能底账模板（空白）。复制到项目里填。落点写法：page:<key> / drawer:<kind> / action:<name> / external:<url>；省略前缀按 page 推断。约束列不能空——它写的是这条能力最容易错的地方。",
+  "_字段": {
+    "id": "编号",
+    "name": "能力（一次可感知操作，或一个可独立配置的对象）",
+    "domain": "归属域（业务面 / 管理面 / 账户层 / 非本端）",
+    "landing": "落点（page:<key> / drawer:<kind> / action:<name> / external:<url>）",
+    "constraint": "约束（这条最容易错的地方）"
+  },
+  "target": "",
+  "items": []
+}
