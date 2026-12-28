@@ -298,7 +298,8 @@ class WorkspaceCase(unittest.TestCase):
 
     def test_mcp_call_marks_session_non_authoritative(self):
         proc = self._mcp(extra_env={
-            "PI_SESSION_ID": "", "DSH_SESSION_ID": "", "CLAUDE_SESSION_ID": ""})
+            "PI_SESSION_ID": "", "DSH_SESSION_ID": "", "CLAUDE_SESSION_ID": "",
+            "ANTIGRAVITY_CONVERSATION_ID": "", "ANTIGRAVITY_ROOT_CONVERSATION_ID": ""})
         try:
             call = self._mcp_tool(proc, "claim_list", {})
             payload = json.loads(call["result"]["content"][0]["text"])
@@ -490,7 +491,8 @@ class WorkspaceCase(unittest.TestCase):
 
     def test_mcp_first_call_records_session(self):
         proc = self._mcp(agent=None, extra_env={
-            "PI_SESSION_ID": "", "DSH_SESSION_ID": "", "CLAUDE_SESSION_ID": ""})
+            "PI_SESSION_ID": "", "DSH_SESSION_ID": "", "CLAUDE_SESSION_ID": "",
+            "ANTIGRAVITY_CONVERSATION_ID": "", "ANTIGRAVITY_ROOT_CONVERSATION_ID": ""})
         try:
             call = self._mcp_tool(proc, "claim_list", {"agent_id": "ba-lazy"})
             payload = json.loads(call["result"]["content"][0]["text"])
@@ -756,7 +758,8 @@ class WorkspaceCase(unittest.TestCase):
     def test_session_generated_is_proc_pid(self):
         run(["agent", "whoami"], self.repo, agent="ba-3", extra_env={
             "AW_SESSION_ID": "", "PI_SESSION_ID": "",
-            "DSH_SESSION_ID": "", "CLAUDE_SESSION_ID": ""})
+            "DSH_SESSION_ID": "", "CLAUDE_SESSION_ID": "",
+            "ANTIGRAVITY_CONVERSATION_ID": "", "ANTIGRAVITY_ROOT_CONVERSATION_ID": ""})
         data = json.loads((self.repo / ".aw" / "sessions" / "ba-3.json")
                           .read_text(encoding="utf-8"))
         self.assertTrue(data["session_id"].startswith("proc-"))
@@ -781,7 +784,9 @@ class WorkspaceCase(unittest.TestCase):
         # generated 进程不得覆盖真实 session_id
         run(["agent", "whoami"], self.repo, agent="tree", extra_env={
             "AW_SESSION_ID": "", "PI_SESSION_ID": "",
-            "DSH_SESSION_ID": "", "CLAUDE_SESSION_ID": "", "AW_FROM_MCP": "1"})
+            "DSH_SESSION_ID": "", "CLAUDE_SESSION_ID": "",
+            "ANTIGRAVITY_CONVERSATION_ID": "", "ANTIGRAVITY_ROOT_CONVERSATION_ID": "",
+            "AW_FROM_MCP": "1"})
         second = json.loads(map_path.read_text(encoding="utf-8"))
         self.assertEqual(second["session_id"], "map-real")
         sess = json.loads((self.repo / ".aw" / "sessions" / "tree.json")
@@ -795,7 +800,8 @@ class WorkspaceCase(unittest.TestCase):
         map_path = self.repo / ".aw" / "sessions" / "tree.map.json"
         before = json.loads(map_path.read_text(encoding="utf-8"))["session_id"]
         proc = self._mcp(agent=None, extra_env={
-            "PI_SESSION_ID": "", "DSH_SESSION_ID": "", "CLAUDE_SESSION_ID": ""})
+            "PI_SESSION_ID": "", "DSH_SESSION_ID": "", "CLAUDE_SESSION_ID": "",
+            "ANTIGRAVITY_CONVERSATION_ID": "", "ANTIGRAVITY_ROOT_CONVERSATION_ID": ""})
         try:
             for rid in range(30, 35):
                 call = self._mcp_tool(proc, "claim_list", {"agent_id": "tree"}, rid=rid)
@@ -1342,6 +1348,44 @@ class WorkspaceCase(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stderr)
         count = git(["rev-list", "--count", "bus"], self.repo).stdout.strip()
         self.assertEqual(count, "1")
+        self.assertEqual(list(outbox.glob("*.md")), [])
+
+    def test_msg_flush_cleans_landed_keeps_pending(self):
+        run(["msg", "send", "--to", "ba-2", "--type", "fyi", "--body", "already"],
+            self.repo, agent="ba-1")
+        landed_text = git(["log", "-1", "bus", "--format=%B"], self.repo).stdout
+        outbox = self.repo / ".aw" / "outbox"
+        outbox.mkdir(parents=True, exist_ok=True)
+        (outbox / "a-stale.md").write_text(landed_text, encoding="utf-8")
+        pending_text = "\n".join([
+            "[msg] fyi pending -> ba-2", "", "---", "id: cafebabe",
+            "from: ba-2", "to: [ba-2]", "at: 2026-10-21T00:00:00Z", "type: fyi",
+            "---", "pending body",
+        ])
+        (outbox / "b-pending.md").write_text(pending_text, encoding="utf-8")
+        out = run(["msg", "flush"], self.repo, agent="ba-1")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        count = git(["rev-list", "--count", "bus"], self.repo).stdout.strip()
+        self.assertEqual(count, "2")
+        self.assertEqual(list(outbox.glob("*.md")), [])
+        listed = run(["msg", "list", "--all", "--full"], self.repo, agent="ba-1")
+        self.assertIn("already", listed.stdout)
+        self.assertIn("pending body", listed.stdout)
+        self.assertEqual(listed.stdout.count("already"), 1)
+
+    def test_bus_cache_cursor_reused_without_rebuild(self):
+        run(["msg", "send", "--to", "ba-2", "--type", "fyi", "--body", "cache"],
+            self.repo, agent="ba-1")
+        listed = run(["msg", "list", "--all", "--full"], self.repo, agent="ba-1")
+        self.assertEqual(listed.returncode, 0, listed.stderr)
+        cache = self.repo / ".aw" / "bus-cache" / "messages.ndjson"
+        self.assertTrue(cache.exists())
+        cache.write_text(cache.read_text(encoding="utf-8") + "BROKEN_SENTINEL\n",
+                         encoding="utf-8")
+        again = run(["msg", "list", "--all", "--full"], self.repo, agent="ba-1")
+        self.assertEqual(again.returncode, 0, again.stderr)
+        self.assertIn("cache", again.stdout)
+        self.assertIn("BROKEN_SENTINEL", cache.read_text(encoding="utf-8"))
 
     def test_hook_install(self):
         out = run(["hook", "install"], self.repo, agent=None)
